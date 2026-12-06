@@ -1,0 +1,152 @@
+[1mdiff --git a/README.MD b/README.MD[m
+[1mindex 2bbbba1..820b160 100644[m
+[1m--- a/README.MD[m
+[1m+++ b/README.MD[m
+[36m@@ -43,4 +43,4 @@[m [mEjecutar:[m
+ [m
+ ## Estado del proyecto[m
+ [m
+[31m-En desarrollo.[m
+\ No newline at end of file[m
+[32m+[m[32mEn desarrollo.[m
+[1mdiff --git a/breakout.py b/breakout.py[m
+[1mindex de1a5ef..e6c971a 100644[m
+[1m--- a/breakout.py[m
+[1m+++ b/breakout.py[m
+[36m@@ -14,13 +14,16 @@[m [mplataforma_ancho = 100[m
+ plataforma_alto = 15[m
+ plataforma_x_cambio = 0[m
+ [m
+[31m-# VARIABLES DE LA PELOTA[m
+[31m-pelota_x = 400[m
+[31m-pelota_y = 530[m
+[32m+[m[32m# VARIABLES DE LA PELOTA (dependiendo los valores del 4,-4 se puede mover horizontal y verticamente)[m
+ pelota_radio = 8[m
+[32m+[m[32mpelota_x = plataforma_x + plataforma_ancho // 2[m
+[32m+[m[32mpelota_y = plataforma_y - pelota_radio[m
+ pelota_x_cambio = 4[m
+ pelota_y_cambio = -4[m
+ [m
+[32m+[m[32m# NUEVO: ESTADO DE LA PELOTA[m
+[32m+[m[32mpelota_activa = False[m
+[32m+[m
+ # CONTROL DE FPS[m
+ reloj = pygame.time.Clock()[m
+ [m
+[36m@@ -41,6 +44,21 @@[m [mdef pelota(x, y):[m
+         pelota_radio[m
+     )[m
+ [m
+[32m+[m[32m# FUNCION DETECTAR COLISION[m
+[32m+[m[32mdef hay_colision(x, y, y_anterior):[m
+[32m+[m
+[32m+[m[32m    if ([m
+[32m+[m[32m        pelota_y_cambio > 0[m
+[32m+[m[32m        and y_anterior + pelota_radio <= plataforma_y[m
+[32m+[m[32m        and y + pelota_radio >= plataforma_y[m
+[32m+[m[32m        and x + pelota_radio >= plataforma_x[m
+[32m+[m[32m        and x - pelota_radio <= plataforma_x + plataforma_ancho[m
+[32m+[m[32m    ):[m
+[32m+[m[32m        return True[m
+[32m+[m
+[32m+[m[32m    else:[m
+[32m+[m[32m        return False[m
+[32m+[m
+ # BUCLE PRINCIPAL[m
+ se_ejecuta = True[m
+ [m
+[36m@@ -60,10 +78,19 @@[m [mwhile se_ejecuta:[m
+ [m
+             if evento.key == pygame.K_LEFT:[m
+                 plataforma_x_cambio = -6[m
+[31m-[m
+[32m+[m[41m            [m
+             if evento.key == pygame.K_RIGHT:[m
+                 plataforma_x_cambio = 6[m
+ [m
+[32m+[m[32m             #LANZAR PELOTA[m
+[32m+[m[32m            if evento.key == pygame.K_SPACE:[m
+[32m+[m[32m                if pelota_activa == False:[m
+[32m+[m[32m                    pelota_activa = True[m
+[32m+[m[32m                    pelota_x_cambio = 4[m
+[32m+[m[32m                    pelota_y_cambio = -4[m
+[32m+[m
+[32m+[m[41m            [m
+[32m+[m
+         # Soltar una tecla[m
+         if evento.type == pygame.KEYUP:[m
+ [m
+[36m@@ -73,6 +100,9 @@[m [mwhile se_ejecuta:[m
+     # ACTUALIZAR POSICION[m
+     plataforma_x += plataforma_x_cambio[m
+ [m
+[32m+[m[32m    # GUARDAR POSICION ANTERIOR[m
+[32m+[m[32m    pelota_y_anterior = pelota_y[m
+[32m+[m
+     # MOVIMIENTO DE LA PELOTA[m
+     pelota_x += pelota_x_cambio[m
+     pelota_y += pelota_y_cambio[m
+[36m@@ -81,6 +111,7 @@[m [mwhile se_ejecuta:[m
+     if pelota_x <= pelota_radio:[m
+         pelota_x = pelota_radio[m
+         pelota_x_cambio *= -1[m
+[32m+[m
+     # REBOTE EN PARED SUPERIOR[m
+     if pelota_y <= pelota_radio:[m
+         pelota_y = pelota_radio[m
+[36m@@ -89,10 +120,24 @@[m [mwhile se_ejecuta:[m
+     elif pelota_x >= 800 - pelota_radio:[m
+         pelota_x = 800 - pelota_radio[m
+         pelota_x_cambio *= -1[m
+[32m+[m[41m    [m
+[32m+[m[32m    # PELOTA FUERA DE LA PANTALLA[m
+[32m+[m[32m    if pelota_y - pelota_radio >= 600:[m
+[32m+[m
+[32m+[m[32m        pelota_activa = False[m
+ [m
+[31m-    # REBOTE INFERIOR TEMPORAL[m
+[31m-    if pelota_y >= 600 - pelota_radio:[m
+[31m-        pelota_y = 600 - pelota_radio[m
+[32m+[m[32m        pelota_x = plataforma_x + plataforma_ancho // 2[m
+[32m+[m[32m        pelota_y = plataforma_y - pelota_radio[m
+[32m+[m
+[32m+[m[32m    # COLISION ENTRE PELOTA Y PLATAFORMA[m
+[32m+[m[32m    colision = hay_colision([m
+[32m+[m[32m        pelota_x,[m
+[32m+[m[32m        pelota_y,[m
+[32m+[m[32m        pelota_y_anterior[m
+[32m+[m[32m     )[m
+[32m+[m
+[32m+[m[32m    if colision:[m
+[32m+[m[32m        pelota_y = plataforma_y - pelota_radio[m
+         pelota_y_cambio *= -1[m
+ [m
+     # LIMITES DE LA PANTALLA[m
+[36m@@ -101,6 +146,27 @@[m [mwhile se_ejecuta:[m
+ [m
+     elif plataforma_x >= 800 - plataforma_ancho:[m
+         plataforma_x = 800 - plataforma_ancho[m
+[32m+[m[41m    [m
+[32m+[m[32m    # PELOTA EN ESPERA[m
+[32m+[m[32m    if pelota_activa == False:[m
+[32m+[m
+[32m+[m[32m        pelota_x = plataforma_x + plataforma_ancho // 2[m
+[32m+[m[32m        pelota_y = plataforma_y - pelota_radio[m
+[32m+[m
+[32m+[m[32m    else:[m
+[32m+[m
+[32m+[m[32m        # GUARDAR POSICION ANTERIOR[m
+[32m+[m[32m        pelota_y_anterior = pelota_y[m
+[32m+[m[41m    [m
+[32m+[m[32m    # REINICIAR PELOTA SI CAE[m
+[32m+[m[32m        if pelota_y - pelota_radio >= 600:[m
+[32m+[m
+[32m+[m[32m            pelota_activa = False[m
+[32m+[m
+[32m+[m[32m            pelota_x = plataforma_x + plataforma_ancho // 2[m
+[32m+[m[32m            pelota_y = plataforma_y - pelota_radio[m
+[32m+[m
+[32m+[m
+ [m
+     # DIBUJAR PLATAFORMA[m
+     plataforma(plataforma_x, plataforma_y)[m
