@@ -17,8 +17,8 @@ Recreación del clásico videojuego Atari Breakout utilizando Python y Pygame. E
 - [x] Creación de la ventana.
 - [x] Creación de la plataforma.
 - [x] Movimiento de la plataforma.
-- [ ] Creación de la pelota.
-- [ ] Sistema de rebotes.
+- [x] Creación de la pelota.
+- [x] Sistema de rebotes.
 - [ ] Detección de colisiones.
 - [ ] Creación de bloques.
 - [ ] Sistema de puntuación.
