@@ -27,6 +27,30 @@ velocidad_maxima = 10
 factor_aumento = 1.1
 rebotes_para_aumentar = 3
 
+# CONFIGURACION DE LOS BLOQUES
+filas = 5
+columnas = 10
+
+bloque_ancho = 70
+bloque_alto = 25
+
+separacion = 5
+
+margen_x = 30
+margen_y = 80
+
+# LISTA DE BLOQUES
+bloques = []
+
+# COLORES DE LOS BLOQUES
+colores = [
+    (255, 0, 0),      # Rojo
+    (255, 128, 0),    # Naranja
+    (255, 255, 0),    # Amarillo
+    (0, 200, 0),      # Verde
+    (0, 100, 255)     # Azul
+]
+
 # NUEVO: ESTADO DE LA PELOTA
 pelota_activa = False
 
@@ -110,6 +134,56 @@ def mostrar_velocidad():
         texto,
         (800 - texto.get_width() - 10, 10)
     )
+
+# FUNCION CREAR BLOQUES
+def crear_bloques():
+
+    bloques.clear()
+
+    for fila in range(filas):
+
+        for columna in range(columnas):
+
+            # Calcular posicion horizontal
+            x = margen_x + columna * (bloque_ancho + separacion)
+
+            # Calcular posicion vertical
+            y = margen_y + fila * (bloque_alto + separacion)
+
+            # Crear rectangulo
+            bloque = pygame.Rect(
+                x,
+                y,
+                bloque_ancho,
+                bloque_alto
+            )
+
+            # Seleccionar color
+            color = colores[fila % len(colores)]
+
+            # Guardar bloque y color
+            bloques.append([bloque, color])
+
+# CREAR BLOQUES INICIALES
+crear_bloques()
+
+print(f"Cantidad de bloques: {len(bloques)}")
+
+# FUNCION DIBUJAR BLOQUES
+def dibujar_bloques():
+
+    for rectangulo, color in bloques:
+
+        # Relleno del bloque
+        pygame.draw.rect(pantalla, color, rectangulo)
+
+        # Borde del bloque
+        pygame.draw.rect(
+            pantalla,
+            (200, 200, 200),
+            rectangulo,
+            1
+        )
 
 # BUCLE PRINCIPAL
 se_ejecuta = True
@@ -258,6 +332,8 @@ while se_ejecuta:
             pelota_y = plataforma_y - pelota_radio
 
 
+    #DIBUJAR BLOQUES
+    dibujar_bloques()
 
     # DIBUJAR PLATAFORMA
     plataforma(plataforma_x, plataforma_y)
