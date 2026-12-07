@@ -28,15 +28,22 @@ factor_aumento = 1.1
 rebotes_para_aumentar = 3
 
 # CONFIGURACION DE LOS BLOQUES
-filas = 5
-columnas = 10
+filas = 6
+columnas = 8
 
 bloque_ancho = 70
 bloque_alto = 25
 
 separacion = 5
 
-margen_x = 30
+# CALCULAR ANCHO TOTAL
+ancho_total = (
+    columnas * bloque_ancho
+    + (columnas - 1) * separacion
+)
+
+# CENTRAR BLOQUES AUTOMATICAMENTE
+margen_x = (pantalla.get_width() - ancho_total) // 2
 margen_y = 80
 
 # LISTA DE BLOQUES
@@ -48,7 +55,8 @@ colores = [
     (255, 128, 0),    # Naranja
     (255, 255, 0),    # Amarillo
     (0, 200, 0),      # Verde
-    (0, 100, 255)     # Azul
+    (0, 100, 255),     # Azul
+    (160, 32, 240)    # Morado
 ]
 
 # NUEVO: ESTADO DE LA PELOTA
@@ -185,6 +193,21 @@ def dibujar_bloques():
             1
         )
 
+# FUNCION MOSTRAR BLOQUES RESTANTES
+def mostrar_bloques():
+
+    cantidad = len(bloques)
+
+    texto = fuente.render(
+        f"Bloques restantes: {cantidad}",
+        True,
+        (255, 255, 255)
+    )
+
+    x = (pantalla.get_width() - texto.get_width()) // 2
+
+    pantalla.blit(texto, (x, 40))
+
 # BUCLE PRINCIPAL
 se_ejecuta = True
 
@@ -216,8 +239,17 @@ while se_ejecuta:
                     pelota_y_cambio = -4
             if evento.key == pygame.K_r:
                 pelota_activa = False
+
                 pelota_x_cambio = 4
                 pelota_y_cambio = -4
+
+                rebotes = 0
+                # REGENERAR TODOS LOS BLOQUES
+                crear_bloques()
+
+                print("Juego reiniciado")
+                print(f"Rebotes: {rebotes}")
+                print(f"Bloques restantes: {len(bloques)}")
 
         # Soltar una tecla
         if evento.type == pygame.KEYUP:
@@ -303,7 +335,7 @@ while se_ejecuta:
         print(f"Rebotes: {rebotes}")
         print(f"Velocidad: {calcular_velocidad():.2f}")
         print("-" * 30)
-
+    mostrar_bloques()
 
     # LIMITES DE LA PANTALLA
     if plataforma_x <= 0:
