@@ -1,5 +1,6 @@
 
 import pygame
+import math
 
 pygame.init()
 
@@ -21,11 +22,22 @@ pelota_y = plataforma_y - pelota_radio
 pelota_x_cambio = 4
 pelota_y_cambio = -4
 
+# CONFIGURACION DE DIFICULTAD
+velocidad_maxima = 10
+factor_aumento = 1.1
+rebotes_para_aumentar = 3
+
 # NUEVO: ESTADO DE LA PELOTA
 pelota_activa = False
 
+# CONTADOR DE REBOTES
+rebotes = 0
+
 # CONTROL DE FPS
 reloj = pygame.time.Clock()
+
+# FUENTE DE TEXTO
+fuente = pygame.font.Font(None, 30)
 
 # FUNCION DIBUJAR PLATAFORMA
 def plataforma(x, y):
@@ -40,9 +52,20 @@ def pelota(x, y):
     pygame.draw.circle(
         pantalla,
         (255, 255, 0),
-        (x, y),
+        (int(x), int(y)),
         pelota_radio
     )
+
+# FUNCION MOSTRAR REBOTES
+def mostrar_rebotes():
+
+    texto = fuente.render(
+        f"Rebotes: {rebotes}",
+        True,
+        (255, 255, 255)
+    )
+
+    pantalla.blit(texto, (10, 10))
 
 # FUNCION DETECTAR COLISION
 def hay_colision(x, y, y_anterior):
@@ -58,6 +81,35 @@ def hay_colision(x, y, y_anterior):
 
     else:
         return False
+
+# FUNCION CALCULAR RAPIDEZ
+def calcular_velocidad():
+
+    if pelota_activa == False:
+        return 0
+
+    velocidad = math.sqrt(
+        pelota_x_cambio ** 2 +
+        pelota_y_cambio ** 2
+    )
+
+    return velocidad
+
+# FUNCION MOSTRAR VELOCIDAD
+def mostrar_velocidad():
+
+    velocidad = calcular_velocidad()
+
+    texto = fuente.render(
+        f"Velocidad: {velocidad:.2f}",
+        True,
+        (255, 255, 0)
+    )
+
+    pantalla.blit(
+        texto,
+        (800 - texto.get_width() - 10, 10)
+    )
 
 # BUCLE PRINCIPAL
 se_ejecuta = True
@@ -88,8 +140,10 @@ while se_ejecuta:
                     pelota_activa = True
                     pelota_x_cambio = 4
                     pelota_y_cambio = -4
-
-            
+            if evento.key == pygame.K_r:
+                pelota_activa = False
+                pelota_x_cambio = 4
+                pelota_y_cambio = -4
 
         # Soltar una tecla
         if evento.type == pygame.KEYUP:
@@ -136,9 +190,46 @@ while se_ejecuta:
         pelota_y_anterior
      )
 
+    
+    
     if colision:
+
+        # CORREGIR POSICION
         pelota_y = plataforma_y - pelota_radio
+
+        # INVERTIR DIRECCION
         pelota_y_cambio *= -1
+
+        # CONTADOR DE REBOTES
+        rebotes += 1
+
+        # AUMENTAR VELOCIDAD CADA 3 REBOTES
+        if rebotes % rebotes_para_aumentar == 0:
+
+            pelota_x_cambio *= factor_aumento
+            pelota_y_cambio *= factor_aumento
+
+            # LIMITAR VELOCIDAD HORIZONTAL
+            if pelota_x_cambio > velocidad_maxima:
+                pelota_x_cambio = velocidad_maxima
+
+            elif pelota_x_cambio < -velocidad_maxima:
+                pelota_x_cambio = -velocidad_maxima
+
+            # LIMITAR VELOCIDAD VERTICAL
+            if pelota_y_cambio > velocidad_maxima:
+                pelota_y_cambio = velocidad_maxima
+
+            elif pelota_y_cambio < -velocidad_maxima:
+                pelota_y_cambio = -velocidad_maxima
+
+            print("¡Aumento de velocidad!")
+
+        # MOSTRAR INFORMACION EN TERMINAL
+        print(f"Rebotes: {rebotes}")
+        print(f"Velocidad: {calcular_velocidad():.2f}")
+        print("-" * 30)
+
 
     # LIMITES DE LA PANTALLA
     if plataforma_x <= 0:
@@ -173,6 +264,12 @@ while se_ejecuta:
 
     # DIBUJAR PELOTA
     pelota(pelota_x, pelota_y)
+
+    # MOSTRAR CONTADOR DE REBOTES
+    mostrar_rebotes()
+
+    # MOSTRAR VELOCIDAD
+    mostrar_velocidad()
 
     # ACTUALIZAR PANTALLA
     pygame.display.update()
