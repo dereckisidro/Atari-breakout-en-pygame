@@ -1,4 +1,3 @@
-
 import pygame
 import math
 
@@ -30,6 +29,10 @@ rebotes_para_aumentar = 3
 # SISTEMA DE PUNTUACION
 puntos = 0
 valores_bloques = [60, 50, 40, 30, 20, 10]
+
+# SISTEMA DE VIDAS
+vidas_maximas = 3
+vidas = vidas_maximas
 
 # CONFIGURACION DE LOS BLOQUES
 filas = 6
@@ -324,6 +327,185 @@ def mostrar_victoria():
         )
     )
 
+# FUNCION DETERMINAR ESTADO DEL JUEGO
+def estado_juego():
+
+    if vidas == 0:
+        return "game_over"
+
+    elif len(bloques) == 0:
+        return "victoria"
+
+    elif pelota_activa == False:
+        return "esperando"
+
+    else:
+        return "jugando"
+
+# FUNCION DIBUJAR CORAZON
+def dibujar_corazon(x, y, color):
+
+    # Circulo izquierdo
+    pygame.draw.circle(
+        pantalla, color, (x + 6, y + 6), 6
+    )
+
+    # Circulo derecho
+    pygame.draw.circle(
+        pantalla, color, (x + 14, y + 6), 6
+    )
+
+    # Triangulo inferior
+    pygame.draw.polygon(
+        pantalla,
+        color,
+        [
+            (x, y + 7),
+            (x + 20, y + 7),
+            (x + 10, y + 20)
+        ]
+    )
+
+# FUNCION MOSTRAR VIDAS
+def mostrar_vidas():
+
+    texto = fuente.render(
+        f"Vidas: {vidas}",
+        True,
+        (255, 255, 255)
+    )
+
+    pantalla.blit(texto, (10, 573))
+
+    inicio_x = 20 + texto.get_width()
+
+    for i in range(vidas_maximas):
+
+        if i < vidas:
+            color = (255, 50, 50)
+
+        else:
+            color = (70, 70, 70)
+
+        dibujar_corazon(
+            inicio_x + i * 28,
+            575,
+            color
+        )
+
+# FUNCION MOSTRAR TEXTO CENTRADO
+def texto_centrado(mensaje, color, y, tipo_fuente):
+
+    texto = tipo_fuente.render(
+        mensaje,
+        True,
+        color
+    )
+
+    rect = texto.get_rect(
+        center=(pantalla.get_width() // 2, y)
+    )
+
+    pantalla.blit(texto, rect)
+
+def mostrar_espera():
+
+    if vidas == vidas_maximas:
+
+        texto_centrado(
+            "Presiona ESPACIO para jugar",
+            (255, 255, 255),
+            340,
+            fuente
+        )
+
+    else:
+
+        texto_centrado(
+            "¡VIDA PERDIDA!",
+            (255, 50, 50),
+            320,
+            fuente_victoria
+        )
+
+        texto_centrado(
+            f"Te quedan {vidas} vidas",
+            (255, 255, 0),
+            370,
+            fuente
+        )
+
+        texto_centrado(
+            "Presiona ESPACIO para continuar",
+            (255, 255, 255),
+            405,
+            fuente
+        )
+
+# FUNCION MOSTRAR GAME OVER
+def mostrar_game_over():
+
+    texto_centrado(
+        "GAME OVER",
+        (255, 50, 50),
+        320,
+        fuente_victoria
+    )
+
+    texto_centrado(
+        f"Puntuacion final: {puntos}",
+        (255, 255, 255),
+        370,
+        fuente
+    )
+
+    texto_centrado(
+        "Presiona R para reiniciar",
+        (255, 255, 255),
+        405,
+        fuente
+    )
+
+# FUNCION REINICIAR JUEGO
+def reiniciar_juego():
+
+    global vidas, puntos, rebotes, pelota_activa
+    global pelota_x, pelota_y
+    global pelota_x_cambio, pelota_y_cambio
+    global plataforma_x, plataforma_x_cambio
+
+    # REINICIAR CONTADORES
+    vidas = vidas_maximas
+    puntos = 0
+    rebotes = 0
+
+    # REINICIAR ESTADO
+    pelota_activa = False
+
+    # CENTRAR PLATAFORMA
+    plataforma_x = (
+        pantalla.get_width() - plataforma_ancho
+    ) // 2
+
+    plataforma_x_cambio = 0
+
+    # REINICIAR POSICION DE LA PELOTA
+    pelota_x = plataforma_x + plataforma_ancho // 2
+    pelota_y = plataforma_y - pelota_radio
+
+    # REINICIAR VELOCIDAD
+    pelota_x_cambio = 4
+    pelota_y_cambio = -4
+
+    # REGENERAR BLOQUES
+    crear_bloques()
+
+    # INFORMACION EN TERMINAL
+    print("Juego reiniciado")
+    print(f"Vidas: {vidas}")
+    print(f"Puntos: {puntos}")
+    print(f"Bloques: {len(bloques)}")
+
 
 # BUCLE PRINCIPAL
 se_ejecuta = True
@@ -343,37 +525,25 @@ while se_ejecuta:
         if evento.type == pygame.KEYDOWN:
 
             if evento.key == pygame.K_LEFT:
-                plataforma_x_cambio = -6
+                if estado_juego() in ("esperando", "jugando"):
+                    plataforma_x_cambio = -6
+
             
             if evento.key == pygame.K_RIGHT:
-                plataforma_x_cambio = 6
+                if estado_juego() in ("esperando", "jugando"):
+                    plataforma_x_cambio = 6
 
              #LANZAR PELOTA
             if evento.key == pygame.K_SPACE:
 
-                if pelota_activa == False and len(bloques) > 0:
-
+                if estado_juego() == "esperando":
                     pelota_activa = True
                     pelota_x_cambio = 4
                     pelota_y_cambio = -4
-                    
+
             if evento.key == pygame.K_r:
-                pelota_activa = False
-
-                pelota_x_cambio = 4
-                pelota_y_cambio = -4
-                
-                rebotes = 0
-
-                #REINICIAR PUNTUACION
-                puntos = 0
-                
-                # REGENERAR TODOS LOS BLOQUES
-                crear_bloques()
-
-                print("Juego reiniciado")
-                print(f"Rebotes: {rebotes}")
-                print(f"Bloques restantes: {len(bloques)}")
+                reiniciar_juego()
+            
             # ACTIVAR O DESACTIVAR HITBOX
             if evento.key == pygame.K_h:
 
@@ -385,8 +555,10 @@ while se_ejecuta:
             if evento.key == pygame.K_LEFT or evento.key == pygame.K_RIGHT:
                 plataforma_x_cambio = 0
 
-     # ACTUALIZAR POSICION DE LA PLATAFORMA
-    plataforma_x += plataforma_x_cambio
+    # ACTUALIZAR POSICION DE LA PLATAFORMA
+    if estado_juego() in ("esperando", "jugando"):
+
+        plataforma_x += plataforma_x_cambio
 
     # LIMITES DE LA PLATAFORMA
     if plataforma_x <= 0:
@@ -396,12 +568,12 @@ while se_ejecuta:
         plataforma_x = 800 - plataforma_ancho
 
     # PELOTA EN ESPERA
-    if pelota_activa == False:
+    if estado_juego() == "esperando":
 
         pelota_x = plataforma_x + plataforma_ancho // 2
         pelota_y = plataforma_y - pelota_radio
 
-    else:
+    elif estado_juego() == "jugando":
 
         # GUARDAR POSICIONES ANTERIORES
         pelota_x_anterior = pelota_x
@@ -490,11 +662,6 @@ while se_ejecuta:
 
             if pelota_rect.colliderect(rectangulo):
 
-                # DETENER PELOTA AL GANAR
-                if len(bloques) == 0:
-
-                    pelota_activa = False
-
                 # IMPACTO DESDE ABAJO
                 if pelota_rect_anterior.top >= rectangulo.bottom:
 
@@ -543,13 +710,21 @@ while se_ejecuta:
 
                 break
 
-        # REINICIAR PELOTA SI CAE
-        if pelota_y - pelota_radio >= 600:
+        # COMPROBAR VICTORIA
+        if len(bloques) == 0:
+            pelota_activa = False
+
+        # PERDER VIDA SI CAE LA PELOTA
+        elif pelota_y - pelota_radio >= pantalla.get_height():
+
+            vidas -= 1
 
             pelota_activa = False
 
             pelota_x = plataforma_x + plataforma_ancho // 2
             pelota_y = plataforma_y - pelota_radio
+
+            print(f"Vidas restantes: {vidas}")
 
     # DIBUJAR BLOQUES
     dibujar_bloques()
@@ -559,6 +734,7 @@ while se_ejecuta:
 
     # DIBUJAR PELOTA
     pelota(pelota_x, pelota_y)
+    
     # MOSTRAR HITBOX
     if mostrar_hitbox:
 
@@ -592,10 +768,22 @@ while se_ejecuta:
     # MOSTRAR PROGRESO
     mostrar_progreso()
 
-    # COMPROBAR VICTORIA
-    if len(bloques) == 0:
+    # MOSTRAR VIDAS
+    mostrar_vidas()
+
+    # NUEVO: MOSTRAR ESTADO DEL JUEGO
+    if estado_juego() == "game_over":
+
+        mostrar_game_over()
+
+    elif estado_juego() == "victoria":
 
         mostrar_victoria()
+
+    elif estado_juego() == "esperando":
+
+        mostrar_espera()
+
 
     # ACTUALIZAR PANTALLA
     pygame.display.update()
@@ -604,4 +792,3 @@ while se_ejecuta:
     reloj.tick(60)
 
 pygame.quit()
-
