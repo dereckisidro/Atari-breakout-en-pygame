@@ -27,6 +27,10 @@ velocidad_maxima = 10
 factor_aumento = 1.1
 rebotes_para_aumentar = 3
 
+# SISTEMA DE PUNTUACION
+puntos = 0
+puntos_por_bloque = 10
+
 # CONFIGURACION DE LOS BLOQUES
 filas = 6
 columnas = 8
@@ -87,6 +91,18 @@ def pelota(x, y):
         (int(x), int(y)),
         pelota_radio
     )
+
+# FUNCION CREAR RECTANGULO DE LA PELOTA
+def obtener_rectangulo_pelota(x, y):
+
+    rectangulo = pygame.Rect(
+        int(x) - pelota_radio,
+        int(y) - pelota_radio,
+        pelota_radio * 2,
+        pelota_radio * 2
+    )
+
+    return rectangulo
 
 # FUNCION MOSTRAR REBOTES
 def mostrar_rebotes():
@@ -208,6 +224,17 @@ def mostrar_bloques():
 
     pantalla.blit(texto, (x, 40))
 
+# FUNCION MOSTRAR PUNTOS
+def mostrar_puntos():
+
+    texto = fuente.render(
+        f"Puntos: {puntos}",
+        True,
+        (255, 255, 255)
+    )
+
+    pantalla.blit(texto, (10, 40))
+
 # BUCLE PRINCIPAL
 se_ejecuta = True
 
@@ -242,8 +269,12 @@ while se_ejecuta:
 
                 pelota_x_cambio = 4
                 pelota_y_cambio = -4
-
+                
                 rebotes = 0
+
+                #REINICIAR PUNTUACION
+                puntos = 0
+                
                 # REGENERAR TODOS LOS BLOQUES
                 crear_bloques()
 
@@ -257,93 +288,16 @@ while se_ejecuta:
             if evento.key == pygame.K_LEFT or evento.key == pygame.K_RIGHT:
                 plataforma_x_cambio = 0
 
-    # ACTUALIZAR POSICION
+     # ACTUALIZAR POSICION DE LA PLATAFORMA
     plataforma_x += plataforma_x_cambio
 
-    # GUARDAR POSICION ANTERIOR
-    pelota_y_anterior = pelota_y
-
-    # MOVIMIENTO DE LA PELOTA
-    pelota_x += pelota_x_cambio
-    pelota_y += pelota_y_cambio
-
-    # REBOTE EN PAREDES LATERALES
-    if pelota_x <= pelota_radio:
-        pelota_x = pelota_radio
-        pelota_x_cambio *= -1
-
-    # REBOTE EN PARED SUPERIOR
-    if pelota_y <= pelota_radio:
-        pelota_y = pelota_radio
-        pelota_y_cambio *= -1
-
-    elif pelota_x >= 800 - pelota_radio:
-        pelota_x = 800 - pelota_radio
-        pelota_x_cambio *= -1
-    
-    # PELOTA FUERA DE LA PANTALLA
-    if pelota_y - pelota_radio >= 600:
-
-        pelota_activa = False
-
-        pelota_x = plataforma_x + plataforma_ancho // 2
-        pelota_y = plataforma_y - pelota_radio
-
-    # COLISION ENTRE PELOTA Y PLATAFORMA
-    colision = hay_colision(
-        pelota_x,
-        pelota_y,
-        pelota_y_anterior
-     )
-
-    
-    
-    if colision:
-
-        # CORREGIR POSICION
-        pelota_y = plataforma_y - pelota_radio
-
-        # INVERTIR DIRECCION
-        pelota_y_cambio *= -1
-
-        # CONTADOR DE REBOTES
-        rebotes += 1
-
-        # AUMENTAR VELOCIDAD CADA 3 REBOTES
-        if rebotes % rebotes_para_aumentar == 0:
-
-            pelota_x_cambio *= factor_aumento
-            pelota_y_cambio *= factor_aumento
-
-            # LIMITAR VELOCIDAD HORIZONTAL
-            if pelota_x_cambio > velocidad_maxima:
-                pelota_x_cambio = velocidad_maxima
-
-            elif pelota_x_cambio < -velocidad_maxima:
-                pelota_x_cambio = -velocidad_maxima
-
-            # LIMITAR VELOCIDAD VERTICAL
-            if pelota_y_cambio > velocidad_maxima:
-                pelota_y_cambio = velocidad_maxima
-
-            elif pelota_y_cambio < -velocidad_maxima:
-                pelota_y_cambio = -velocidad_maxima
-
-            print("¡Aumento de velocidad!")
-
-        # MOSTRAR INFORMACION EN TERMINAL
-        print(f"Rebotes: {rebotes}")
-        print(f"Velocidad: {calcular_velocidad():.2f}")
-        print("-" * 30)
-    mostrar_bloques()
-
-    # LIMITES DE LA PANTALLA
+    # LIMITES DE LA PLATAFORMA
     if plataforma_x <= 0:
         plataforma_x = 0
 
     elif plataforma_x >= 800 - plataforma_ancho:
         plataforma_x = 800 - plataforma_ancho
-    
+
     # PELOTA EN ESPERA
     if pelota_activa == False:
 
@@ -352,10 +306,140 @@ while se_ejecuta:
 
     else:
 
-        # GUARDAR POSICION ANTERIOR
+        # GUARDAR POSICIONES ANTERIORES
+        pelota_x_anterior = pelota_x
         pelota_y_anterior = pelota_y
-    
-    # REINICIAR PELOTA SI CAE
+
+        # MOVIMIENTO DE LA PELOTA
+        pelota_x += pelota_x_cambio
+        pelota_y += pelota_y_cambio
+
+        # REBOTE EN PAREDES LATERALES
+        if pelota_x <= pelota_radio:
+            pelota_x = pelota_radio
+            pelota_x_cambio *= -1
+
+        elif pelota_x >= 800 - pelota_radio:
+            pelota_x = 800 - pelota_radio
+            pelota_x_cambio *= -1
+
+        # REBOTE EN PARED SUPERIOR
+        if pelota_y <= pelota_radio:
+            pelota_y = pelota_radio
+            pelota_y_cambio *= -1
+
+        # COLISION ENTRE PELOTA Y PLATAFORMA
+        colision = hay_colision(
+            pelota_x,
+            pelota_y,
+            pelota_y_anterior
+        )
+
+        if colision:
+
+            # CORREGIR POSICION
+            pelota_y = plataforma_y - pelota_radio
+
+            # INVERTIR DIRECCION
+            pelota_y_cambio *= -1
+
+            # CONTADOR DE REBOTES
+            rebotes += 1
+
+            # AUMENTAR VELOCIDAD CADA 3 REBOTES
+            if rebotes % rebotes_para_aumentar == 0:
+
+                pelota_x_cambio *= factor_aumento
+                pelota_y_cambio *= factor_aumento
+
+                # LIMITAR VELOCIDAD HORIZONTAL
+                if pelota_x_cambio > velocidad_maxima:
+                    pelota_x_cambio = velocidad_maxima
+
+                elif pelota_x_cambio < -velocidad_maxima:
+                    pelota_x_cambio = -velocidad_maxima
+
+                # LIMITAR VELOCIDAD VERTICAL
+                if pelota_y_cambio > velocidad_maxima:
+                    pelota_y_cambio = velocidad_maxima
+
+                elif pelota_y_cambio < -velocidad_maxima:
+                    pelota_y_cambio = -velocidad_maxima
+
+                print("¡Aumento de velocidad!")
+
+            print(f"Rebotes: {rebotes}")
+            print(f"Velocidad: {calcular_velocidad():.2f}")
+            print("-" * 30)
+
+        # COLISION ENTRE PELOTA Y BLOQUES
+
+        # Rectangulo actual
+        pelota_rect = obtener_rectangulo_pelota(
+            pelota_x,
+            pelota_y
+        )
+
+        # Rectangulo anterior
+        pelota_rect_anterior = obtener_rectangulo_pelota(
+            pelota_x_anterior,
+            pelota_y_anterior
+        )
+
+        # RECORRER COPIA DE LA LISTA
+        for bloque in bloques[:]:
+
+            rectangulo = bloque[0]
+
+            if pelota_rect.colliderect(rectangulo):
+
+                # IMPACTO DESDE ABAJO
+                if pelota_rect_anterior.top >= rectangulo.bottom:
+
+                    pelota_y = rectangulo.bottom + pelota_radio
+                    pelota_y_cambio *= -1
+
+                # IMPACTO DESDE ARRIBA
+                elif pelota_rect_anterior.bottom <= rectangulo.top:
+
+                    pelota_y = rectangulo.top - pelota_radio
+                    pelota_y_cambio *= -1
+
+                # IMPACTO DESDE LA IZQUIERDA
+                elif pelota_rect_anterior.right <= rectangulo.left:
+
+                    pelota_x = rectangulo.left - pelota_radio
+                    pelota_x_cambio *= -1
+
+                # IMPACTO DESDE LA DERECHA
+                elif pelota_rect_anterior.left >= rectangulo.right:
+
+                    pelota_x = rectangulo.right + pelota_radio
+                    pelota_x_cambio *= -1
+
+                # CASO ESPECIAL DE SUPERPOSICION
+                else:
+
+                    if pelota_y_cambio < 0:
+                        pelota_y = rectangulo.bottom + pelota_radio
+                    else:
+                        pelota_y = rectangulo.top - pelota_radio
+
+                    pelota_y_cambio *= -1
+
+                # ELIMINAR BLOQUE
+                bloques.remove(bloque)
+
+                # AUMENTAR PUNTUACION
+                puntos += puntos_por_bloque
+
+                print(f"Puntos: {puntos}")
+                print(f"Bloques restantes: {len(bloques)}")
+                print("-" * 30)
+
+                break
+
+        # REINICIAR PELOTA SI CAE
         if pelota_y - pelota_radio >= 600:
 
             pelota_activa = False
@@ -363,8 +447,7 @@ while se_ejecuta:
             pelota_x = plataforma_x + plataforma_ancho // 2
             pelota_y = plataforma_y - pelota_radio
 
-
-    #DIBUJAR BLOQUES
+    # DIBUJAR BLOQUES
     dibujar_bloques()
 
     # DIBUJAR PLATAFORMA
@@ -379,6 +462,12 @@ while se_ejecuta:
     # MOSTRAR VELOCIDAD
     mostrar_velocidad()
 
+    # MOSTRAR BLOQUES RESTANTES
+    mostrar_bloques()
+
+    # MOSTRAR PUNTUACION
+    mostrar_puntos()
+
     # ACTUALIZAR PANTALLA
     pygame.display.update()
 
@@ -386,3 +475,4 @@ while se_ejecuta:
     reloj.tick(60)
 
 pygame.quit()
+
