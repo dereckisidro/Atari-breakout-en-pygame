@@ -29,11 +29,13 @@ rebotes_para_aumentar = 3
 
 # SISTEMA DE PUNTUACION
 puntos = 0
-puntos_por_bloque = 10
+valores_bloques = [60, 50, 40, 30, 20, 10]
 
 # CONFIGURACION DE LOS BLOQUES
 filas = 6
 columnas = 8
+
+total_bloques = filas * columnas
 
 bloque_ancho = 70
 bloque_alto = 25
@@ -63,8 +65,11 @@ colores = [
     (160, 32, 240)    # Morado
 ]
 
-# NUEVO: ESTADO DE LA PELOTA
+# ESTADO DE LA PELOTA
 pelota_activa = False
+
+# MODO DEPURACION
+mostrar_hitbox = False
 
 # CONTADOR DE REBOTES
 rebotes = 0
@@ -74,6 +79,8 @@ reloj = pygame.time.Clock()
 
 # FUENTE DE TEXTO
 fuente = pygame.font.Font(None, 30)
+
+fuente_victoria = pygame.font.Font(None, 64)
 
 # FUNCION DIBUJAR PLATAFORMA
 def plataforma(x, y):
@@ -184,9 +191,14 @@ def crear_bloques():
 
             # Seleccionar color
             color = colores[fila % len(colores)]
+            
+            #Seleccionar puntuacion
+            valor = valores_bloques[
+                fila % len(valores_bloques)
+            ]
 
-            # Guardar bloque y color
-            bloques.append([bloque, color])
+            # Guardar bloque, color y valor 
+            bloques.append([bloque, color, valor])
 
 # CREAR BLOQUES INICIALES
 crear_bloques()
@@ -196,7 +208,7 @@ print(f"Cantidad de bloques: {len(bloques)}")
 # FUNCION DIBUJAR BLOQUES
 def dibujar_bloques():
 
-    for rectangulo, color in bloques:
+    for rectangulo, color, valor in bloques:
 
         # Relleno del bloque
         pygame.draw.rect(pantalla, color, rectangulo)
@@ -235,6 +247,84 @@ def mostrar_puntos():
 
     pantalla.blit(texto, (10, 40))
 
+# FUNCION MOSTRAR BLOQUES DESTRUIDOS
+def mostrar_destruidos():
+
+    destruidos = total_bloques - len(bloques)
+
+    texto = fuente.render(
+        f"Destruidos: {destruidos}/{total_bloques}",
+        True,
+        (255, 255, 255)
+    )
+
+    x = (pantalla.get_width() - texto.get_width()) // 2
+
+    pantalla.blit(texto, (x, 10))
+
+# FUNCION MOSTRAR PORCENTAJE DE PROGRESO
+def mostrar_progreso():
+
+    destruidos = total_bloques - len(bloques)
+
+    porcentaje = destruidos / total_bloques * 100
+
+    texto = fuente.render(
+        f"Progreso: {porcentaje:.1f}%",
+        True,
+        (0, 255, 0)
+    )
+
+    x = pantalla.get_width() - texto.get_width() - 10
+
+    pantalla.blit(texto, (x, 40))
+
+    # FUNCION MOSTRAR VICTORIA
+def mostrar_victoria():
+
+    titulo = fuente_victoria.render(
+        "¡VICTORIA!",
+        True,
+        (0, 255, 0)
+    )
+
+    mensaje = fuente.render(
+        "Destruiste todos los bloques",
+        True,
+        (255, 255, 255)
+    )
+
+    reinicio = fuente.render(
+        "Presiona R para reiniciar",
+        True,
+        (255, 255, 255)
+    )
+
+    centro_x = pantalla.get_width() // 2
+    centro_y = pantalla.get_height() // 2
+
+    pantalla.blit(
+        titulo,
+        titulo.get_rect(
+            center=(centro_x, centro_y - 45)
+        )
+    )
+
+    pantalla.blit(
+        mensaje,
+        mensaje.get_rect(
+            center=(centro_x, centro_y + 10)
+        )
+    )
+
+    pantalla.blit(
+        reinicio,
+        reinicio.get_rect(
+            center=(centro_x, centro_y + 45)
+        )
+    )
+
+
 # BUCLE PRINCIPAL
 se_ejecuta = True
 
@@ -260,10 +350,13 @@ while se_ejecuta:
 
              #LANZAR PELOTA
             if evento.key == pygame.K_SPACE:
-                if pelota_activa == False:
+
+                if pelota_activa == False and len(bloques) > 0:
+
                     pelota_activa = True
                     pelota_x_cambio = 4
                     pelota_y_cambio = -4
+                    
             if evento.key == pygame.K_r:
                 pelota_activa = False
 
@@ -281,6 +374,10 @@ while se_ejecuta:
                 print("Juego reiniciado")
                 print(f"Rebotes: {rebotes}")
                 print(f"Bloques restantes: {len(bloques)}")
+            # ACTIVAR O DESACTIVAR HITBOX
+            if evento.key == pygame.K_h:
+
+                mostrar_hitbox = not mostrar_hitbox
 
         # Soltar una tecla
         if evento.type == pygame.KEYUP:
@@ -393,6 +490,11 @@ while se_ejecuta:
 
             if pelota_rect.colliderect(rectangulo):
 
+                # DETENER PELOTA AL GANAR
+                if len(bloques) == 0:
+
+                    pelota_activa = False
+
                 # IMPACTO DESDE ABAJO
                 if pelota_rect_anterior.top >= rectangulo.bottom:
 
@@ -431,11 +533,13 @@ while se_ejecuta:
                 bloques.remove(bloque)
 
                 # AUMENTAR PUNTUACION
-                puntos += puntos_por_bloque
+                puntos += bloque[2]
 
-                print(f"Puntos: {puntos}")
+                print(f"Bloque destruido: +{bloque[2]} puntos")
+                print(f"Puntos totales: {puntos}")
                 print(f"Bloques restantes: {len(bloques)}")
                 print("-" * 30)
+
 
                 break
 
@@ -455,6 +559,20 @@ while se_ejecuta:
 
     # DIBUJAR PELOTA
     pelota(pelota_x, pelota_y)
+    # MOSTRAR HITBOX
+    if mostrar_hitbox:
+
+        rect_hitbox = obtener_rectangulo_pelota(
+            pelota_x,
+            pelota_y
+        )
+
+        pygame.draw.rect(
+            pantalla,
+            (0, 150, 255),
+            rect_hitbox,
+            1
+        )
 
     # MOSTRAR CONTADOR DE REBOTES
     mostrar_rebotes()
@@ -467,6 +585,17 @@ while se_ejecuta:
 
     # MOSTRAR PUNTUACION
     mostrar_puntos()
+
+    # MOSTRAR NUMERO DE BLOQUES DESTRUIDOS
+    mostrar_destruidos()
+
+    # MOSTRAR PROGRESO
+    mostrar_progreso()
+
+    # COMPROBAR VICTORIA
+    if len(bloques) == 0:
+
+        mostrar_victoria()
 
     # ACTUALIZAR PANTALLA
     pygame.display.update()
